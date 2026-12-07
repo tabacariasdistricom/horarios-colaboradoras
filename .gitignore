@@ -1,0 +1,7 @@
+# O repositório é PÚBLICO (GitHub Pages): só a app e o data.js gerado pelo Terminal.
+*.xlsx
+*.xlsm
+~$*
+.claude/
+.vscode/
+__pycache__/

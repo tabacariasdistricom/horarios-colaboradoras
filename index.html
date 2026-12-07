@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Horários</title>
+<meta name="theme-color" content="#1f3a5f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{
+  --bg:#f4f5f7; --card:#fff; --ink:#1b1f24; --mut:#667085; --line:#e3e6eb; --accent:#1f3a5f; --accent-ink:#fff; --today:#fff4d6;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#12161c; --card:#1b212a; --ink:#eef1f5; --mut:#97a1b0; --line:#2b3340; --accent:#6ea8ff; --accent-ink:#0b1220; --today:#3a3118}
+}
+:root{color-scheme:light dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 8px;border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:8px}
+h1{font-size:18px;margin:0;flex:1}
+.tabs{display:flex;gap:6px;margin-top:8px}
+.tab{flex:1;padding:9px 0;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600}
+.tab[aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:7px;padding:11px 16px;border-radius:99px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px;min-height:44px}
+.chip.loja{border-radius:12px;font-weight:700;border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.chip.loja[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip[aria-pressed=true]{border-color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 18%,var(--card));font-weight:700}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+main{padding:12px 16px 40px;max-width:720px;margin:0 auto}
+.nav{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.nav .t{flex:1;text-align:center;font-weight:700}
+.nav small{display:block;color:var(--mut);font-weight:400}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px;font:inherit;font-size:18px;line-height:1}
+.btn.txt{font-size:14px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.day.today{border-color:#e0a800;box-shadow:0 0 0 2px var(--today)}
+.dh{display:flex;justify-content:space-between;align-items:baseline;padding:10px 14px;background:color-mix(in srgb,var(--line) 40%,var(--card));font-weight:700}
+.dh span{font-weight:400;color:var(--mut);font-size:13px}
+.p{display:flex;gap:10px;padding:9px 14px;border-top:1px solid var(--line);border-left:5px solid var(--c)}
+.p .n{font-weight:700}
+.p .s{color:var(--mut);font-size:14px}
+.p .h{margin-left:auto;text-align:right;font-weight:600;white-space:nowrap}
+.p.me{background:color-mix(in srgb,var(--c) 12%,var(--card))}
+.off{padding:8px 14px;border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+.off b{color:var(--ink)}
+.lb{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.3px;color:#fff;background:var(--sc);border-radius:6px;padding:2px 7px;display:inline-block;white-space:nowrap}
+.gl{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:2px 0;font-weight:600}
+.tt{text-align:right;font-size:13px;color:var(--mut);margin-top:2px}
+.gl.dim,.mg.dim{opacity:.4}
+.p .h{display:flex;flex-direction:column}
+.mg{border-left:3px solid var(--sc);padding-left:3px;margin-top:2px}
+.mg .lb{font-size:9px;padding:0 3px;border-radius:4px}
+.sg{display:block;font-size:10.5px;line-height:1.15;margin-top:2px;color:var(--ink)}
+.ed{margin-top:6px;padding:7px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px}
+.tag{display:inline-block;margin:6px 0 0 6px;font-size:11px;font-weight:700;color:#7a4b00;background:#ffe08a;border-radius:6px;padding:2px 6px}
+.fb{margin:0 6px 4px 0;padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700}
+.off{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+#edlg{max-height:92vh;overflow:auto}
+#edlg .mut{color:var(--mut);margin-bottom:6px}
+.big{display:block;width:100%;margin-top:10px;padding:15px;font:inherit;font-size:17px;font-weight:700;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.big.on,.big.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.big.warn{color:#c92a2a;border-color:#c92a2a}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tn{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px}
+.tnh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.tnh .x{border:0;background:none;color:#c92a2a;font:inherit;font-size:14px;padding:6px}
+.lj{display:flex;flex-wrap:wrap;gap:8px}
+.hr{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.hr label{margin:0;font-size:13px;color:var(--mut)}
+.hr input{margin-top:4px;font-size:22px;text-align:center}
+.erro{color:#c92a2a;font-weight:600;margin-top:10px}
+#tot{margin-top:6px;font-size:14px;line-height:1.35}
+#tot .q{color:var(--mut)}
+#sync{font-size:12px;color:var(--mut);margin-top:2px}
+#sync.x{color:#c92a2a;font-weight:600}
+.empty{padding:20px;text-align:center;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.gh{text-align:center;font-size:12px;color:var(--mut);padding:4px 0}
+.cell{min-height:64px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px;font:inherit;color:var(--ink);text-align:left;display:flex;flex-direction:column;gap:3px}
+.cell.out{opacity:.35}
+.cell.today{border-color:#e0a800;box-shadow:0 0 0 2px var(--today)}
+.cell b{font-size:13px}
+.dots{display:flex;flex-wrap:wrap;gap:3px}
+.dots .dot{width:9px;height:9px}
+.cell .t{font-size:10.5px;line-height:1.15;color:var(--mut)}
+.cell.f{background:repeating-linear-gradient(45deg,transparent 0 6px,color-mix(in srgb,var(--line) 60%,transparent) 6px 7px)}
+.leg{font-size:12px;color:var(--mut);margin-top:10px}
+dialog{border:0;border-radius:16px;padding:18px;max-width:420px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog label{display:block;margin:12px 0 4px;font-size:14px;color:var(--mut)}
+dialog input,dialog select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.tab{font-size:15px}
+.fw{overflow-x:auto;margin-bottom:8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+
+.ft{border-collapse:collapse;font-size:12px;width:100%;table-layout:fixed}
+.av{border:2px solid #e03131;border-radius:12px;padding:10px 12px;margin-bottom:12px;background:color-mix(in srgb,#e03131 10%,var(--card))}
+.av div{margin-top:8px;font-size:14px}
+.av.ok{border-color:#2f9e44;background:color-mix(in srgb,#2f9e44 10%,var(--card));font-weight:600}
+.mh{font-weight:700;margin:4px 0 6px}
+.ft th,.ft td{padding:0;text-align:center;border-left:1px solid color-mix(in srgb,var(--line) 60%,transparent);height:16px}
+.ft th.nm{position:sticky;left:0;background:var(--card);text-align:left;padding:0 8px;width:64px;font-size:12px;border-left:0;z-index:1;white-space:nowrap;overflow:hidden}
+.ft thead th{color:var(--ink);font-weight:800;font-size:14px;height:38px;line-height:1.1}
+.ft thead th small{font-size:10px;font-weight:600;color:var(--mut)}
+.ft .we{background:color-mix(in srgb,var(--line) 35%,transparent)}
+.ft td.v{background:var(--c)}
+.ft tr.cn td,.ft tr.cn th{color:var(--mut);height:22px;font-weight:700;font-size:12px}
+.ft tr.cn td.x{color:#c92a2a;font-weight:700}
+.fi{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;margin-bottom:8px;background:var(--card)}
+.fi .n{font-weight:700}
+.fi .s{color:var(--mut);font-size:14px}
+.fi .ed{margin:0 0 0 auto}
+.off.fer{color:var(--ink)}
+#fdlg{max-height:92vh;overflow:auto}
+#fdlg input[type=date]{font-size:18px}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1 id="title">Horários</h1>
+    <button class="btn txt" id="cfg" aria-label="Definições">⚙︎</button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-v="dia">Dia</button>
+    <button class="tab" role="tab" data-v="semana">Semana</button>
+    <button class="tab" role="tab" data-v="mes">Mês</button>
+    <button class="tab" role="tab" data-v="fer">Férias</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="tot"></div>
+  <div id="sync"></div>
+</header>
+<main id="main"></main>
+
+<dialog id="dlg">
+  <form method="dialog">
+    <b id="dlgT">Quem és tu?</b>
+    <div class="who" id="who"></div>
+    <label>Meses de verão (aí podem estar 2 de férias, mas nunca da mesma loja):</label>
+    <div class="seg2"><select id="vi"></select><select id="vf"></select></div>
+    <label>Ligação: <b id="lig"></b></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn txt" id="sincr">Atualizar agora</button><button type="button" class="btn txt" id="deslig">Desligar este telemóvel</button></div>
+    <p style="font-size:12px;color:var(--mut)">As alterações (trocas de turno, férias) vão para todos os telemóveis e para o escritório. Versão dos dados: <span id="ver"></span></p>
+    <p style="display:flex;gap:8px;margin:16px 0 0"><button class="btn txt" value="ok" style="flex:1">Guardar</button></p>
+  </form>
+</dialog>
+<dialog id="edlg"><div id="edbody"></div></dialog>
+<dialog id="fdlg"><div id="fbody"></div></dialog>
+
+<script src="data.js"></script>
+<script>
+const D = window.DATA;
+// data.js é gerado pelo Terminal de Dados (Apps › App de horários): rotação + dias alterados + férias + pedidos já incluídos
+D.alteracoes ||= {}; D.ferias ||= []; D.aplicados ||= [];
+const DIAS =['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+const DIAS3 = ['seg','ter','qua','qui','sex','sáb','dom'];
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+// cores por colaboradora (escolhidas para se distinguirem bem)
+const CORES = ['#d6336c','#e8590c','#2f9e44','#1c7ed6','#7048e8','#0c8599','#f0b400','#8d5a2b','#868e96'];
+const IDX = Object.fromEntries(D.pessoas.map((p,i) => [p.id, i]));
+const cor = id => CORES[(IDX[id] ?? id) % CORES.length];
+const P = Object.fromEntries(D.pessoas.map(p => [p.id, p]));
+const LOJAS = [...new Set(D.semanas.flatMap(s => Object.values(s).flatMap(a => a.flatMap(x => x.s ? x.s.map(y => y[2]) : []))))].sort();
+// chave do GitHub (só neste telemóvel): chega pelo link «...#chave=...» enviado pelo escritório e sai logo do endereço
+{ const mh = location.hash.match(/chave=([^&]+)/);
+  if (mh){ try { localStorage.setItem('hor_chave', decodeURIComponent(mh[1])); } catch {} history.replaceState(null, '', location.pathname + location.search); } }
+const curto = p => p.nome.split(' ')[0];
+
+const S = (() => { try { return JSON.parse(localStorage.getItem('hor') || '{}'); } catch { return {}; } })();
+const save = () => { try { localStorage.setItem('hor', JSON.stringify(S)); } catch {} };
+S.v ||= 'dia'; S.f ??= null;
+if (typeof S.loja === 'string'){ S.lj = S.loja ? [S.loja] : []; delete S.loja; } // migração do filtro antigo
+S.lj ||= [];  // lojas seleccionadas (pode ser mais do que uma)
+let cur = new Date(); cur.setHours(12,0,0,0);
+
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d, 12); };
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const wd = d => (d.getDay()+6)%7; // 0=seg
+const monday = d => addDays(d, -wd(d));
+const ini = () => D.ciclo.inicio;   // a 1.ª semana da rotação define-se no Terminal (igual em todos os telemóveis)
+function weekIdx(d){
+  const diff = Math.round((monday(d) - monday(parse(ini()))) / 864e5 / 7);
+  return ((diff % D.ciclo.semanas) + D.ciclo.semanas) % D.ciclo.semanas;
+}
+// horario base (rotação do Excel) e horario final (base + alterações feitas na app, por data)
+const baseDay = (pid, d) => (D.semanas[weekIdx(d)][pid] || [])[wd(d)] || {t:'f'};
+
+// ---------- estado partilhado: o publicado (data.js) + os pedidos de todos os telemóveis ainda não publicados ----------
+// Cada alteração feita na app é um «pedido» (1 ficheiro no repositório privado do GitHub). Todos os telemóveis os lêem e
+// aplicam-nos por ordem; o Terminal também os recebe e, ao publicar, passam para o data.js (lista D.aplicados).
+const REPO = D.pedidos || 'tabacariasdistricom/horarios-pedidos';
+const API = 'https://api.github.com/repos/' + REPO;
+const APL = new Set(D.aplicados);
+S.pc ||= {};    // pedidos lidos do GitHub {caminho: pedido}
+S.fila ||= [];  // pedidos feitos neste telemóvel e ainda não enviados (sem rede)
+for (const c in S.pc) if (APL.has(S.pc[c].id)) S.pc[c] = {id:S.pc[c].id};   // já publicados: basta lembrar o id
+delete S.ed; delete S.fer; delete S.ini;   // restos da versão antiga (alterações só locais)
+let ED = {}, FER = [];
+function estado(){
+  ED = {...D.alteracoes}; FER = D.ferias.map(f => ({...f}));
+  const vistos = new Set();
+  const ps = [...Object.values(S.pc), ...S.fila].filter(p => p.tipo && !APL.has(p.id))
+    .sort((a,b) => (a.criado + a.id).localeCompare(b.criado + b.id));
+  for (const p of ps){
+    if (vistos.has(p.id)) continue; vistos.add(p.id);
+    if (p.tipo === 'turno'){ const k = p.pid + '|' + p.data; if (p.dia) ED[k] = p.dia; else delete ED[k]; }
+    else if (p.tipo === 'ferias'){ FER = FER.filter(f => f.id !== p.fid); if (p.acao === 'guardar') FER.push({id:p.fid, pid:p.pid, de:p.de, ate:p.ate}); }
+  }
+}
+estado();
+const chave = () => { try { return localStorage.getItem('hor_chave'); } catch { return null; } };
+const novoId = () => new Date().toISOString().replace(/[-:.TZ]/g,'').slice(0,14) + '-' + Math.random().toString(36).slice(2,7);
+const pedido = o => ({v:1, id:novoId(), criado:new Date().toISOString(), autor:(S.me != null && P[S.me]) ? P[S.me].nome : '?', ...o});
+function podeAlterar(){
+  if (chave()) return true;
+  alert('Este telemóvel ainda não está ligado para fazer alterações.\nPeça ao escritório o link de configuração e abra-o neste telemóvel.');
+  return false;
+}
+function fazer(p){ S.fila.push(p); save(); estado(); render(); sincronizar(); }
+const b64 = s => { const b = new TextEncoder().encode(s); let t = ''; for (const x of b) t += String.fromCharCode(x); return btoa(t); };
+const hdr = extra => ({Authorization:'Bearer ' + chave(), Accept:'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28', ...extra});
+let SY = {ok:null, quando:null, erro:''}, aSinc = false;
+async function sincronizar(){
+  if (!chave() || aSinc) { pintaSync(); return; }
+  aSinc = true; pintaSync();
+  try {
+    for (const p of [...S.fila]){   // 1) enviar o que foi feito aqui
+      const c = `pedidos/${p.criado.slice(0,7)}/${p.id}.json`;
+      const r = await fetch(`${API}/contents/${c}`, {method:'PUT', headers:hdr({'Content-Type':'application/json'}),
+        body: JSON.stringify({message:`Pedido de ${p.autor}`, content:b64(JSON.stringify(p))})});
+      if (!(r.ok || r.status === 422)) throw new Error(r.status === 401 ? 'chave inválida ou expirada' : 'envio falhou (' + r.status + ')');
+      S.pc[c] = p; S.fila = S.fila.filter(x => x.id !== p.id); save();
+    }
+    // 2) ler os pedidos de todos os telemóveis (só os que ainda não temos)
+    const t = await fetch(`${API}/git/trees/HEAD?recursive=1`, {headers:hdr(), cache:'no-store'});
+    if (!t.ok) throw new Error(t.status === 401 ? 'chave inválida ou expirada' : 'leitura falhou (' + t.status + ')');
+    const arv = (await t.json()).tree || [];
+    for (const x of arv){
+      if (x.type !== 'blob' || !/^pedidos\/.+\.json$/.test(x.path) || S.pc[x.path]) continue;
+      const id = x.path.split('/').pop().slice(0, -5);
+      if (APL.has(id)){ S.pc[x.path] = {id}; continue; }
+      const r = await fetch(`${API}/contents/${x.path}`, {headers:hdr({Accept:'application/vnd.github.raw+json'}), cache:'no-store'});
+      if (r.ok) S.pc[x.path] = await r.json();
+    }
+    save(); SY = {ok:true, quando:new Date(), erro:''};
+  } catch (e) { SY = {ok:false, quando:SY.quando, erro:String(e.message || e)}; }
+  finally { aSinc = false; estado(); render(); }
+}
+function pintaSync(){
+  const el = document.getElementById('sync'); if (!el) return;
+  const hm = d => d ? `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}` : '';
+  let t, c = '';
+  if (!chave()) t = 'Só consulta (este telemóvel não está ligado para alterar)';
+  else if (aSinc) t = '⟳ A atualizar…';
+  else if (S.fila.length) { t = `⚠ ${S.fila.length} alteração(ões) por enviar — ${SY.erro || 'sem rede'}`; c = 'x'; }
+  else if (SY.ok === false) { t = `⚠ Não atualizou: ${SY.erro}`; c = 'x'; }
+  else if (SY.ok) t = `✓ Atualizado às ${hm(SY.quando)}`;
+  else t = '';
+  el.textContent = t; el.className = c;
+}
+setInterval(() => { if (!document.hidden) sincronizar(); }, 120000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sincronizar(); });
+addEventListener('online', () => sincronizar());
+
+const emFerias = (pid, d) => { const k = iso(d); return FER.some(f => f.pid === pid && k >= f.de && k <= f.ate); };
+const dayOf = (pid, d) => { if (emFerias(pid, d)) return {t:'v'}; const e = ED[pid + '|' + iso(d)]; return e ? {...e, ed:true} : baseDay(pid, d); };
+const mins = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+// horas de um dia (se houver filtro de loja, so conta os turnos nessa loja)
+function horas(dia){
+  if (dia.t !== 'w') return 0;
+  return dia.s.filter(x => !S.lj.length || S.lj.includes(x[2])).reduce((a,[i,o]) => a + mins(o) - mins(i), 0) / 60;
+}
+const horasPeriodo = (pid, dias) => dias.reduce((a,d) => a + horas(dayOf(pid, d)), 0);
+const diasSemana = d => Array.from({length:7}, (_,i) => addDays(monday(d), i));
+const diasMes = d => { const n = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate(); return Array.from({length:n}, (_,i) => new Date(d.getFullYear(), d.getMonth(), i+1, 12)); };
+// totais de horas (dia / semana / mes da data em vista) para o filtro activo, por baixo dos botoes
+function totais(){
+  const ids = S.f === null ? D.pessoas.map(p => p.id) : [S.f];
+  const soma = dias => ids.reduce((a,id) => a + horasPeriodo(id, dias), 0);
+  const quem = [S.lj.join(' + '), S.f !== null ? curto(P[S.f]) : ''].filter(Boolean).join(' · ') || 'todas';
+  document.getElementById('tot').innerHTML =
+    `<b>Totais de horas</b> <span class="q">(${quem})</span>:<br>dia = ${fmtH(soma([cur]))} / semana = ${fmtH(soma(diasSemana(cur)))} / mês = ${fmtH(soma(diasMes(cur)))}`;
+}
+const fmtH = h => { const m = Math.round(h*60); return `${Math.floor(m/60)}h${m%60 ? String(m%60).padStart(2,'0') : ''}`; };
+const fmtT = t => t.replace(/^0/,'').replace(':00','h').replace(':','h');
+const segTxt = s => s.map(([i,o]) => `${fmtT(i)}–${fmtT(o)}`).join(' · ');
+// lojas onde a colaboradora faz horário (rotação + alterações)
+function lojasDe(pid){
+  const s = new Set();
+  for (const w of D.semanas) for (const dia of (w[pid] || [])) for (const x of (dia.s || [])) s.add(x[2]);
+  for (const k in ED) if (k.split('|')[0] == pid) for (const x of (ED[k].s || [])) s.add(x[2]);
+  return [...s];
+}
+// escolher uma colaboradora leva logo para a(s) loja(s) dela: se só trabalha numa, filtra essa loja
+function selPessoa(id){
+  S.f = id;
+  const l = lojasDe(id);
+  S.auto = true;
+  S.lj = l;   // fica seleccionada(s) a(s) loja(s) onde ela faz horário (1, 2 ou 3)
+}
+if (S.f !== null && S.lj.length && !lojasDe(S.f).some(l => S.lj.includes(l))) S.lj = [];
+// cada loja tem a sua cor + etiqueta com o nome (a cor nunca vai sozinha)
+const LC = {LUANDA:'#1864ab', 'MOURÃO':'#862e9c', QUIOSQUE:'#d9480f', RAIMUNDO:'#087f5b'};
+const badge = (l, curta) => `<i class="lb" style="--sc:${LC[l]||'#555'}">${curta ? l.slice(0,3) : l}</i>`;
+// agrupa turnos seguidos da mesma loja; se a pessoa muda de loja no dia, ficam 2 (ou mais) grupos separados
+function grupos(dia){
+  const g = [];
+  for (const s of dia.s){ const u = g[g.length-1]; if (u && u.loja === s[2]) u.segs.push(s); else g.push({loja:s[2], segs:[s]}); }
+  return g;
+}
+const dimmed = l => S.lj.length && !S.lj.includes(l);
+
+// dia -> lista de quem trabalha (aplicando filtros)
+function quem(d){
+  const out = {w:[], f:[], e:[], v:[]};
+  for (const p of D.pessoas){
+    if (S.f !== null && S.f !== p.id) continue;
+    const dia = dayOf(p.id, d);
+    if (dia.t === 'w'){
+      if (S.lj.length && !dia.s.some(x => S.lj.includes(x[2]))) continue;
+      out.w.push({p, dia});
+    } else {
+      if (S.lj.length && !S.lj.includes(p.loja)) continue;
+      out[dia.t].push(p);
+    }
+  }
+  out.w.sort((a,b) => a.dia.s[0][0].localeCompare(b.dia.s[0][0]) || a.p.nome.localeCompare(b.p.nome));
+  return out;
+}
+
+function diaCard(d, compact){
+  const q = quem(d), hoje = iso(d) === iso(new Date());
+  const tot = q.w.length;
+  let h = `<section class="day${hoje?' today':''}"><div class="dh"><div>${DIAS[wd(d)]} ${d.getDate()} ${MESES[d.getMonth()].slice(0,3)}</div></div>`;
+  if (!tot && !q.f.length && !q.e.length && !q.v.length) h += `<div class="empty">${S.lj.length || S.f !== null ? 'Sem turnos neste filtro' : 'Sem dados'}</div>`;
+  for (const {p,dia} of q.w){
+    const gl = grupos(dia).map(g => `<div class="gl${dimmed(g.loja)?' dim':''}">${badge(g.loja)}<span>${segTxt(g.segs)}</span></div>`).join('');
+    h += `<div class="p${S.me===p.id?' me':''}" style="--c:${cor(p.id)}"><div><div class="n">${curto(p)}</div><button class="ed" data-ed="${p.id}|${iso(d)}">✎ Alterar</button>${dia.ed?'<span class="tag">alterado</span>':''}</div><div class="h">${gl}<div class="tt">Total do dia: ${fmtH(horas(dia))}</div></div></div>`;
+  }
+  if (q.f.length) h += `<div class="off">Folga: ${q.f.map(p => `<button class="fb" data-ed="${p.id}|${iso(d)}">${curto(p)} ✎</button>`).join('')}</div>`;
+  if (q.v.length) h += `<div class="off fer">🏖 Férias: ${q.v.map(p => `<b style="color:${cor(p.id)}">${curto(p)}</b>`).join(', ')}</div>`;
+  if (q.e.length && !q.w.length) h += `<div class="off">Lojas encerradas</div>`;
+  return h + `</section>`;
+}
+
+function vDia(){
+  const m = document.getElementById('main');
+  m.innerHTML = `<div class="nav"><button class="btn" data-n="-1" aria-label="Dia anterior">‹</button><div class="t">${DIAS[wd(cur)]}, ${cur.getDate()} de ${MESES[cur.getMonth()]}<small>Rotação: ${weekIdx(cur)+1}ª semana</small></div><button class="btn" data-n="1" aria-label="Dia seguinte">›</button></div>
+  <div style="text-align:center;margin-bottom:10px"><button class="btn txt" data-hoje>Hoje</button></div>` + diaCard(cur);
+}
+function vSemana(){
+  const seg = monday(cur);
+  let h = `<div class="nav"><button class="btn" data-n="-7" aria-label="Semana anterior">‹</button><div class="t">${seg.getDate()} ${MESES[seg.getMonth()].slice(0,3)} – ${addDays(seg,6).getDate()} ${MESES[addDays(seg,6).getMonth()].slice(0,3)}<small>Rotação: ${weekIdx(cur)+1}ª semana</small></div><button class="btn" data-n="7" aria-label="Semana seguinte">›</button></div>
+  <div style="text-align:center;margin-bottom:10px"><button class="btn txt" data-hoje>Esta semana</button></div>`;
+  for (let i=0;i<7;i++) h += diaCard(addDays(seg,i));
+  document.getElementById('main').innerHTML = h;
+}
+function vMes(){
+  const y = cur.getFullYear(), mo = cur.getMonth();
+  const prim = new Date(y, mo, 1, 12), inicio = monday(prim);
+  let h = `<div class="nav"><button class="btn" data-nm="-1" aria-label="Mês anterior">‹</button><div class="t">${MESES[mo][0].toUpperCase()+MESES[mo].slice(1)} ${y}</div><button class="btn" data-nm="1" aria-label="Mês seguinte">›</button></div><div class="grid">`;
+  h += DIAS3.map(x => `<div class="gh">${x}</div>`).join('');
+  const unico = S.f !== null;
+  let total = 0;
+  for (let i=0;i<42;i++){
+    const d = addDays(inicio,i);
+    if (i >= 35 && d.getMonth() !== mo) break;
+    const q = quem(d), fora = d.getMonth() !== mo;
+    let inner = '', cls = 'cell';
+    if (unico){
+      const x = q.w[0];
+      if (x){ inner = grupos(x.dia).map(g => `<div class="mg${dimmed(g.loja)?' dim':''}" style="--sc:${LC[g.loja]||'#555'}">${badge(g.loja,true)}${g.segs.map(([a,b]) => `<span class="sg">${fmtT(a)}<br>${fmtT(b)}</span>`).join('')}</div>`).join(''); }
+      else { cls += ' f'; inner = `<span class="t">${q.v.length ? '🏖 férias' : q.e.length ? 'enc.' : 'folga'}</span>`; }
+    } else {
+      inner = `<div class="dots">${q.w.map(({p}) => `<i class="dot" style="--c:${cor(p.id)}"></i>`).join('')}</div>`;
+    }
+    if (unico && dayOf(S.f, d).ed) inner += `<span class="t" title="alterado">✎</span>`;
+    if (fora) cls += ' out';
+    if (iso(d) === iso(new Date())) cls += ' today';
+    h += `<button class="${cls}" data-d="${iso(d)}" ${unico&&q.w[0]?`style="border-left:4px solid ${cor(S.f)}"`:''}><b>${d.getDate()}</b>${inner}</button>`;
+  }
+  h += `</div>`;
+  h += unico ? `<p class="leg">${LOJAS.map(l => badge(l,true)+' '+l).join(' &nbsp; ')}<br>Se mudar de loja no mesmo dia, aparecem 2 blocos. Toca num dia para ver o detalhe.</p>`
+    : `<p class="leg">Cada ponto é uma colaboradora a trabalhar. Escolhe um nome em cima para ver só o horário dela. Toca num dia para ver quem está.</p>`;
+  document.getElementById('main').innerHTML = h;
+}
+
+// ---------- férias ----------
+const fmtD = s => { const d = parse(s); return `${d.getDate()} ${MESES[d.getMonth()].slice(0,3)}${d.getFullYear() !== cur.getFullYear() ? ' ' + d.getFullYear() : ''}`; };
+const nDias = f => Math.round((parse(f.ate) - parse(f.de)) / 864e5) + 1;
+// ---- avisos de férias: fora do verão só 1 pessoa (4 lojas); no verão nunca 2 da mesma loja ----
+const verao = m => { const a = S.vi ?? 6, b = S.vf ?? 9; return a <= b ? (m+1 >= a && m+1 <= b) : (m+1 >= a || m+1 <= b); };
+function conflitos(lista){
+  const dm = new Map();
+  for (const f of lista) for (let d = parse(f.de); iso(d) <= f.ate; d = addDays(d,1)){ const k = iso(d); if (!dm.has(k)) dm.set(k, []); if (!dm.get(k).includes(f.pid)) dm.get(k).push(f.pid); }
+  const dias = new Set(), per = [];
+  for (const k of [...dm.keys()].sort()){
+    const ps = dm.get(k); if (ps.length < 2) continue;
+    const d = parse(k), env = new Set(), mot = new Set();
+    if (!verao(d.getMonth())){ ps.forEach(x => env.add(x)); mot.add('fora do verão só pode estar 1 pessoa de férias'); }
+    else for (let i=0;i<ps.length;i++) for (let j=i+1;j<ps.length;j++){
+      const sh = lojasDe(ps[i]).filter(l => lojasDe(ps[j]).includes(l));
+      if (sh.length){ env.add(ps[i]); env.add(ps[j]); mot.add('2 pessoas da mesma loja (' + sh.join(', ') + ')'); }
+    }
+    if (!env.size) continue;
+    dias.add(k);
+    const e = {de:k, ate:k, ps:[...env].sort((a,b)=>a-b), m:[...mot].join('; ')};
+    const u = per[per.length-1];
+    if (u && iso(addDays(parse(u.ate),1)) === k && u.m === e.m && u.ps.join() === e.ps.join()) u.ate = k; else per.push(e);
+  }
+  return {per, dias};
+}
+let CF = {per:[], dias:new Set()};
+const txtCf = c => `<b>${fmtD(c.de)}${c.ate !== c.de ? ' a ' + fmtD(c.ate) : ''}</b>: ${c.ps.map(x => curto(P[x])).join(' e ')}<br><span style="color:var(--mut)">${c.m}</span>`;
+function tabFer(y, mo, ids){
+  const todos = diasMes(new Date(y, mo, 1, 12));
+  const com = ids.filter(id => todos.some(d => emFerias(id, d)));
+  let h = `<div class="mh">${MESES[mo][0].toUpperCase()+MESES[mo].slice(1)} ${y}</div>`;
+  // o mês fica em 2 metades (1–15 e 16–fim) para os números caberem grandes e legíveis
+  for (const dias of [todos.slice(0,15), todos.slice(15)]){
+    h += `<div class="fw"><table class="ft"><thead><tr><th class="nm"></th>` +
+      dias.map(d => `<th class="${wd(d)>4?'we':''}">${d.getDate()}<br><small>${['2F','3F','4F','5F','6F','S','D'][wd(d)]}</small></th>`).join('') + `</tr></thead><tbody>`;
+    for (const id of com)
+      h += `<tr><th class="nm"><i class="dot" style="--c:${cor(id)};display:inline-block;margin-right:4px"></i>${curto(P[id])}</th>` +
+        dias.map(d => emFerias(id, d) ? `<td class="v" style="--c:${cor(id)}"></td>` : `<td class="${wd(d)>4?'we':''}"></td>`).join('') + `</tr>`;
+    if (!com.length) h += `<tr><td colspan="${dias.length+1}" class="empty">Sem férias</td></tr>`;
+    else h += `<tr class="cn"><th class="nm">Total</th>` + dias.map(d => { const n = com.filter(id => emFerias(id, d)).length; return `<td class="${CF.dias.has(iso(d))?'x':''}">${n || ''}</td>`; }).join('') + `</tr>`;
+    h += `</tbody></table></div>`;
+  }
+  return h;
+}
+function vFer(){
+  const ids = D.pessoas.filter(p => (S.f === null || S.f === p.id) && (!S.lj.length || lojasDe(p.id).some(l => S.lj.includes(l)))).map(p => p.id);
+  const lista = FER.filter(f => ids.includes(f.pid)).sort((a,b) => a.de.localeCompare(b.de));
+  // todos os meses que têm férias (de qualquer colaboradora do filtro); se não houver, o mês actual
+  const meses = new Set();
+  for (const f of lista){ let d = parse(f.de); d.setDate(1); const fim = parse(f.ate); while (d <= fim){ meses.add(d.getFullYear()*100 + d.getMonth()); d = new Date(d.getFullYear(), d.getMonth()+1, 1, 12); } }
+  if (!meses.size) meses.add(cur.getFullYear()*100 + cur.getMonth());
+  CF = conflitos(FER);
+  let h = `<button class="big pri" style="margin:0 0 12px" data-fnew>+ Marcar férias</button>` + (CF.per.length
+    ? `<div class="av"><b>⚠ Avisos de férias</b>${CF.per.map(c => `<div>${txtCf(c)}</div>`).join('')}</div>`
+    : `<div class="av ok">✓ Sem conflitos de férias</div>`);
+  for (const k of [...meses].sort((a,b) => a-b)) h += tabFer(Math.floor(k/100), k%100, ids);
+  h += `<b>Todas as férias marcadas</b><div style="margin-top:8px">` + (lista.length ? lista.map(f =>
+    `<div class="fi" style="--c:${cor(f.pid)}"><div><div class="n">${curto(P[f.pid])}</div><div class="s">${fmtD(f.de)}${f.ate !== f.de ? ' → ' + fmtD(f.ate) : ''} · ${nDias(f)} dia${nDias(f)>1?'s':''}</div></div><button class="ed" data-fe="${f.id}">✎ Alterar</button></div>`).join('')
+    : `<div class="empty">Ainda não há férias marcadas</div>`) + `</div><p class="leg">Aparecem todos os meses que têm férias. Os números a vermelho em "Total" mostram dias com 2 ou mais colaboradoras de férias ao mesmo tempo. Nos dias de férias não contam horas.</p>`;
+  document.getElementById('main').innerHTML = h;
+}
+const fdlg = document.getElementById('fdlg');
+let F = null;
+function abrirF(id){
+  if (!podeAlterar()) return;
+  const f = FER.find(x => x.id === id);
+  const hoje = iso(cur);
+  F = f ? {...f, novo:false, erro:''} : {id:'f' + Date.now().toString(36), pid: S.f ?? S.me ?? D.pessoas[0].id, de:hoje, ate:hoje, novo:true, erro:''};
+  renderF(); fdlg.showModal();
+}
+function renderF(){
+  let h = `<div style="font-size:20px;font-weight:700">${F.novo ? 'Marcar férias' : 'Alterar férias'}</div><label>Quem?</label><div class="who">` +
+    D.pessoas.map(p => `<button type="button" class="chip" style="--c:${cor(p.id)};width:100%" aria-pressed="${F.pid===p.id}" data-fp="${p.id}"><i class="dot"></i>${curto(p)}</button>`).join('') + `</div>
+  <div class="hr"><label>Primeiro dia<input type="date" value="${F.de}" data-fd="de"></label><label>Último dia<input type="date" value="${F.ate}" data-fd="ate"></label></div>
+  <div class="mut" style="margin-top:8px">${F.de && F.ate && F.ate >= F.de ? nDias(F) + ' dia(s) de férias' : ''}</div>
+  <div class="erro">${F.erro}</div>${F.conf && F.aviso ? `<div class="av"><b>⚠ Atenção, isto cria conflito:</b>${F.aviso.map(c => `<div>${txtCf(c)}</div>`).join('')}</div>` : ''}<button type="button" class="big pri" data-fsave>${F.conf ? 'Guardar mesmo assim' : 'Guardar'}</button><button type="button" class="big" data-fcancel>Cancelar</button>`;
+  if (!F.novo) h += `<button type="button" class="big warn" data-fdel>Apagar estas férias</button>`;
+  document.getElementById('fbody').innerHTML = h;
+}
+function fClick(t){
+  const k = t.dataset;
+  if (k.fp !== undefined){ F.pid = +k.fp; F.conf = false; }
+  else if (k.fcancel !== undefined){ fdlg.close(); return; }
+  else if (k.fdel !== undefined){
+    if (!confirm(`Apagar as férias de ${curto(P[F.pid])} (${fmtD(F.de)} → ${fmtD(F.ate)})?`)) return;
+    fdlg.close(); fazer(pedido({tipo:'ferias', acao:'apagar', fid:F.id, pid:F.pid, nome:P[F.pid].nome, de:F.de, ate:F.ate})); return;
+  }
+  else if (k.fsave !== undefined){
+    if (!F.de || !F.ate || F.ate < F.de){ F.erro = 'Confere as datas: o último dia tem de ser igual ou depois do primeiro.'; return renderF(); }
+    const outra = FER.find(x => x.id !== F.id && x.pid === F.pid && F.de <= x.ate && F.ate >= x.de);
+    if (outra){ F.erro = `${curto(P[F.pid])} já tem férias marcadas nestas datas (${fmtD(outra.de)} → ${fmtD(outra.ate)}).`; return renderF(); }
+    const nv = {id:F.id, pid:F.pid, de:F.de, ate:F.ate};
+    if (!F.conf){
+      const teste = FER.filter(x => x.id !== F.id).concat(nv);
+      const cs = conflitos(teste).per.filter(c => c.ps.includes(F.pid));
+      if (cs.length){ F.conf = true; F.aviso = cs; return renderF(); }
+    }
+    cur = parse(F.de); fdlg.close();
+    fazer(pedido({tipo:'ferias', acao:'guardar', fid:F.id, pid:F.pid, nome:P[F.pid].nome, de:F.de, ate:F.ate})); return;
+  }
+  renderF();
+}
+fdlg.addEventListener('change', e => {
+  const k = e.target.dataset.fd; if (!k) return;
+  F[k] = e.target.value;
+  if (k === 'de' && (!F.ate || F.ate < F.de)) F.ate = F.de;
+  F.erro = ''; F.conf = false; renderF();
+});
+
+function chips(){
+  const c = document.getElementById('chips');
+  c.innerHTML = `<button class="chip" aria-pressed="${S.f===null && !S.lj.length}" data-f="">Todas</button>` +
+    LOJAS.map(l => `<button class="chip loja" aria-pressed="${S.lj.includes(l)}" data-l="${l}">${l}</button>`).join('') +
+    D.pessoas.map(p => `<button class="chip" style="--c:${cor(p.id)}" aria-pressed="${S.f===p.id}" data-f="${p.id}"><i class="dot"></i>${curto(p)}${S.me===p.id?' (eu)':''}</button>`).join('');
+}
+function render(){
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === S.v));
+  chips();
+  totais();
+  if (!({dia:1, semana:1, mes:1, fer:1})[S.v]) S.v = 'dia';
+  ({dia:vDia, semana:vSemana, mes:vMes, fer:vFer})[S.v]();
+  document.getElementById('title').textContent = S.lj.length ? `Horários · ${S.lj.join(' + ')}` : 'Horários';
+  pintaSync();
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.closest('#edlg')) return edClick(t);
+  if (t.closest('#fdlg')) return fClick(t);
+  if ('fnew' in t.dataset) return abrirF(null);
+  if (t.dataset.fe) return abrirF(t.dataset.fe);
+  if (t.dataset.ed){ const [pid, ds] = t.dataset.ed.split('|'); abrirEd(+pid, ds); }
+  else if (t.id === 'sincr'){ sincronizar().then(pintaLig); }
+  else if (t.id === 'deslig'){
+    if (confirm('Desligar este telemóvel? Deixa de poder fazer alterações (continua a ver os horários) até abrir outra vez o link do escritório.')){
+      try { localStorage.removeItem('hor_chave'); } catch {} pintaLig(); pintaSync();
+    }
+  }
+  else if (t.dataset.v){ S.v = t.dataset.v; save(); render(); }
+  else if (t.dataset.f !== undefined){
+    if (t.dataset.f === ''){ S.f = null; S.lj = []; S.auto = false; }
+    else if (S.f === +t.dataset.f){ S.f = null; if (S.auto) S.lj = []; S.auto = false; }
+    else selPessoa(+t.dataset.f);
+    save(); render();
+  }
+  else if (t.dataset.l){
+    S.auto = false;
+    const l = t.dataset.l;
+    S.lj = S.lj.includes(l) ? S.lj.filter(x => x !== l) : [...S.lj, l];   // liga/desliga (várias lojas possíveis)
+    // se a colaboradora escolhida não trabalha em nenhuma das lojas seleccionadas, passa a ver as lojas inteiras
+    if (S.lj.length && S.f !== null && !lojasDe(S.f).some(x => S.lj.includes(x))) S.f = null;
+    save(); render();
+  }
+  else if (t.dataset.n){ cur = addDays(cur, +t.dataset.n); render(); }
+  else if (t.dataset.nm){ cur = new Date(cur.getFullYear(), cur.getMonth()+ +t.dataset.nm, 1, 12); render(); }
+  else if ('hoje' in t.dataset){ cur = new Date(); cur.setHours(12,0,0,0); render(); }
+  else if (t.dataset.d){ cur = parse(t.dataset.d); S.v = 'dia'; save(); render(); scrollTo(0,0); }
+  else if (t.id === 'cfg') abrir(false);
+});
+
+// ---------- edição de um dia (loja e horário) ----------
+const edlg = document.getElementById('edlg');
+let E = null;
+const normDia = x => JSON.stringify(x.t === 'w' ? {t:'w', s:x.s} : {t:'f'});
+function abrirEd(pid, ds){
+  if (!podeAlterar()) return;
+  const dia = dayOf(pid, parse(ds));
+  E = {pid, ds, t: dia.t === 'w' ? 'w' : 'f', s: (dia.s || []).map(x => [...x]), orig: !!dia.ed, erro: ''};
+  if (!E.s.length) E.s = [['09:00', '13:00', P[pid].loja]];
+  renderEd(); edlg.showModal();
+}
+function renderEd(){
+  const p = P[E.pid], d = parse(E.ds);
+  let h = `<div style="font-size:20px;font-weight:700">${curto(p)}</div><div class="mut">${DIAS[wd(d)]}, ${d.getDate()} de ${MESES[d.getMonth()]}</div>
+  <div class="seg2"><button type="button" class="big${E.t==='w'?' on':''}" data-et="w">Trabalha</button><button type="button" class="big${E.t==='f'?' on':''}" data-et="f">Folga</button></div>`;
+  if (E.t === 'w'){
+    E.s.forEach((s,i) => {
+      h += `<div class="tn"><div class="tnh"><b>Turno ${i+1}</b>${E.s.length>1?`<button type="button" class="x" data-ex="${i}">Remover</button>`:''}</div>
+      <div class="lj">${LOJAS.map(l => `<button type="button" class="chip loja" aria-pressed="${s[2]===l}" data-el="${i}|${l}">${l}</button>`).join('')}</div>
+      <div class="hr"><label>Entrada<input type="time" step="900" value="${s[0]}" data-ei="${i}|0"></label><label>Saída<input type="time" step="900" value="${s[1]}" data-ei="${i}|1"></label></div></div>`;
+    });
+    h += `<button type="button" class="big" data-eadd>+ Outro turno (ex.: noutra loja)</button>`;
+  }
+  h += `<div class="erro">${E.erro}</div><button type="button" class="big pri" data-esave>Guardar</button><button type="button" class="big" data-ecancel>Cancelar</button>`;
+  if (E.orig) h += `<button type="button" class="big warn" data-erep>Repor horário original</button>`;
+  document.getElementById('edbody').innerHTML = h;
+}
+function edClick(t){
+  const k = t.dataset;
+  if (k.et){ E.t = k.et; E.erro = ''; }
+  else if (k.el){ const [i,l] = k.el.split('|'); E.s[+i][2] = l; }
+  else if (k.ex !== undefined){ E.s.splice(+k.ex, 1); }
+  else if (k.eadd !== undefined){
+    const u = E.s[E.s.length-1];
+    E.s.push([u ? u[1] : '14:00', u ? addMin(u[1], 240) : '18:00', u ? u[2] : P[E.pid].loja]);
+  }
+  else if (k.ecancel !== undefined){ edlg.close(); return; }
+  else if (k.erep !== undefined){ edlg.close(); fazer(pedido({tipo:'turno', pid:E.pid, nome:P[E.pid].nome, data:E.ds, dia:null})); return; }
+  else if (k.esave !== undefined){ edSave(); return; }
+  renderEd();
+}
+const addMin = (t, m) => { const x = Math.min(mins(t) + m, 23*60+45); return `${String(Math.floor(x/60)).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`; };
+edlg.addEventListener('change', e => {
+  const i = e.target.dataset.ei; if (!i) return;
+  const [n,k] = i.split('|'); E.s[+n][+k] = e.target.value;
+});
+function edSave(){
+  let nv;
+  if (E.t === 'w'){
+    const s = E.s.map(x => [...x]).sort((a,b) => mins(a[0]||'00:00') - mins(b[0]||'00:00'));
+    for (let i=0;i<s.length;i++){
+      if (!s[i][0] || !s[i][1] || mins(s[i][1]) <= mins(s[i][0])){ E.erro = 'Confere as horas: a saída tem de ser depois da entrada.'; return renderEd(); }
+      if (i && mins(s[i][0]) < mins(s[i-1][1])){ E.erro = 'Os turnos não se podem sobrepor.'; return renderEd(); }
+    }
+    nv = {t:'w', s};
+  } else nv = {t:'f'};
+  const base = baseDay(E.pid, parse(E.ds));
+  edlg.close();
+  fazer(pedido({tipo:'turno', pid:E.pid, nome:P[E.pid].nome, data:E.ds, dia: normDia(nv) === normDia(base) ? null : nv}));
+}
+
+// definições / primeira utilização
+const dlg = document.getElementById('dlg');
+function abrir(primeira){
+  document.getElementById('dlgT').textContent = primeira ? 'Quem és tu?' : 'Definições';
+  const w = document.getElementById('who');
+  w.innerHTML = D.pessoas.map(p => `<label style="margin:0;display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="radio" name="eu" value="${p.id}" ${S.me===p.id?'checked':''} style="width:auto"><i class="dot" style="--c:${cor(p.id)}"></i>${curto(p)}</label>`).join('');
+  for (const id of ['vi','vf']){ const e = document.getElementById(id); e.innerHTML = MESES.map((m,i) => `<option value="${i+1}">${id==='vi'?'de ':'a '}${m}</option>`).join(''); e.value = id==='vi' ? (S.vi ?? 6) : (S.vf ?? 9); }
+  pintaLig();
+  document.getElementById('ver').textContent = D.versao || '?';
+  dlg.showModal();
+}
+function pintaLig(){
+  const el = document.getElementById('lig'); if (!el) return;
+  el.textContent = chave() ? (SY.ok === false ? 'ligado, mas com erro: ' + SY.erro : 'ligado (pode fazer alterações)') : 'só consulta';
+  document.getElementById('deslig').style.display = chave() ? '' : 'none';
+  document.getElementById('sincr').style.display = chave() ? '' : 'none';
+}
+dlg.addEventListener('close', () => {
+  const r = document.querySelector('input[name=eu]:checked');
+  if (r){ S.me = +r.value; if (S.f === null) selPessoa(S.me); }
+  S.vi = +document.getElementById('vi').value; S.vf = +document.getElementById('vf').value;
+  save(); render();
+});
+
+render();
+sincronizar();
+if (S.me === undefined) abrir(true);
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
