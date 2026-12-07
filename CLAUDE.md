@@ -1,5 +1,7 @@
 # Horários colaboradoras — app PWA dos telemóveis (horários, trocas de turno, férias)
 
+**Para continuar o trabalho, ler primeiro `APP DE HORARIOS NO TERMINAL DE DADOS.md` (documento completo, fora do Git).**
+
 Gerida pelo **Terminal de Dados** (projeto `meu\tabacarias\Tabacarias terminal de extração dados zonsoft`):
 - Apps › **App de horários** (`funcionarias/painel_app_horarios.py`): importar o Excel, 1.ª semana da rotação, receber pedidos, publicar, ligar telemóveis.
 - Funcionárias › **Horários** (ver/alterar dias) e › **Férias e faltas** (as férias são uma lista só, a tabela `ausencia` da `funcionarias.db`).
