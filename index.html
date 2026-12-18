@@ -26,7 +26,17 @@ h1{font-size:18px;margin:0;flex:1}
 .tabs{display:flex;gap:6px;margin-top:8px}
 .tab{flex:1;padding:9px 0;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600}
 .tab[aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.chips{padding:8px 0 2px}
+.sel{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.selb{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;padding:7px 12px;min-height:54px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.selb small{grid-column:1;font-size:12px;color:var(--mut)}
+.selb span{grid-column:1;font-weight:700;font-size:16px;display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.selb b{grid-column:2;grid-row:1/3;font-size:18px;color:var(--mut)}
+.selb.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card))}
+.selb[aria-expanded=true]{border-color:var(--accent)}
+.menu{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;padding:10px;border:2px solid var(--accent);border-radius:14px;background:var(--card)}
+.menu .big{margin-top:4px}
+.mh2{width:100%;margin:0;font-size:13px;color:var(--mut)}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;display:flex;align-items:center;gap:7px;padding:11px 16px;border-radius:99px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px;min-height:44px}
 .chip.loja{border-radius:12px;font-weight:700;border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
@@ -62,7 +72,10 @@ main{padding:12px 16px 40px;max-width:720px;margin:0 auto}
 .tag{display:inline-block;margin:6px 0 0 6px;font-size:11px;font-weight:700;color:#7a4b00;background:#ffe08a;border-radius:6px;padding:2px 6px}
 .fb{margin:0 6px 4px 0;padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700}
 .off{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
-#edlg{max-height:92vh;overflow:auto}
+#edlg,#fdlg{max-height:92vh;max-height:92dvh;overflow:auto;padding-bottom:0}
+/* Guardar/Cancelar sempre visíveis no fundo da janela (mesmo com o teclado ou o relógio do telemóvel abertos) */
+.pe{position:sticky;bottom:0;display:grid;grid-template-columns:2fr 1fr;gap:8px;margin:14px -18px 0;padding:10px 18px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:2}
+.pe .big{margin-top:0}
 #edlg .mut{color:var(--mut);margin-bottom:6px}
 .big{display:block;width:100%;margin-top:10px;padding:15px;font:inherit;font-size:17px;font-weight:700;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
 .big.on,.big.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -118,7 +131,6 @@ dialog input,dialog select{width:100%;padding:10px;border-radius:10px;border:1px
 .fi .s{color:var(--mut);font-size:14px}
 .fi .ed{margin:0 0 0 auto}
 .off.fer{color:var(--ink)}
-#fdlg{max-height:92vh;overflow:auto}
 #fdlg input[type=date]{font-size:18px}
 </style>
 </head>
@@ -469,8 +481,7 @@ function renderF(){
     D.pessoas.map(p => `<button type="button" class="chip" style="--c:${cor(p.id)};width:100%" aria-pressed="${F.pid===p.id}" data-fp="${p.id}"><i class="dot"></i>${curto(p)}</button>`).join('') + `</div>
   <div class="hr"><label>Primeiro dia<input type="date" value="${F.de}" data-fd="de"></label><label>Último dia<input type="date" value="${F.ate}" data-fd="ate"></label></div>
   <div class="mut" style="margin-top:8px">${F.de && F.ate && F.ate >= F.de ? nDias(F) + ' dia(s) de férias' : ''}</div>
-  <div class="erro">${F.erro}</div>${F.conf && F.aviso ? `<div class="av"><b>⚠ Atenção, isto cria conflito:</b>${F.aviso.map(c => `<div>${txtCf(c)}</div>`).join('')}</div>` : ''}<button type="button" class="big pri" data-fsave>${F.conf ? 'Guardar mesmo assim' : 'Guardar'}</button><button type="button" class="big" data-fcancel>Cancelar</button>`;
-  if (!F.novo) h += `<button type="button" class="big warn" data-fdel>Apagar estas férias</button>`;
+  ${F.novo ? '' : '<button type="button" class="big warn" data-fdel>Apagar estas férias</button>'}<div class="erro">${F.erro}</div>${F.conf && F.aviso ? `<div class="av"><b>⚠ Atenção, isto cria conflito:</b>${F.aviso.map(c => `<div>${txtCf(c)}</div>`).join('')}</div>` : ''}<div class="pe"><button type="button" class="big pri" data-fsave>${F.conf ? 'Guardar mesmo assim' : 'Guardar'}</button><button type="button" class="big" data-fcancel>Cancelar</button></div>`;
   document.getElementById('fbody').innerHTML = h;
 }
 function fClick(t){
@@ -503,11 +514,21 @@ fdlg.addEventListener('change', e => {
   F.erro = ''; F.conf = false; renderF();
 });
 
+// filtros: 2 botões grandes (Tabacaria / Colaboradora); cada um abre a sua lista por baixo
+let MENU = null;   // 'l' = lista das tabacarias aberta, 'p' = lista das colaboradoras, null = fechadas
 function chips(){
   const c = document.getElementById('chips');
-  c.innerHTML = `<button class="chip" aria-pressed="${S.f===null && !S.lj.length}" data-f="">Todas</button>` +
+  const tl = S.lj.length ? S.lj.join(' + ') : 'Todas';
+  const tp = S.f !== null ? `<i class="dot" style="--c:${cor(S.f)}"></i>${curto(P[S.f])}` : 'Todas';
+  let h = `<div class="sel">
+    <button class="selb${S.lj.length?' on':''}" data-menu="l" aria-expanded="${MENU==='l'}"><small>Tabacaria</small><span>${tl}</span><b>${MENU==='l'?'▴':'▾'}</b></button>
+    <button class="selb${S.f!==null?' on':''}" data-menu="p" aria-expanded="${MENU==='p'}"><small>Colaboradora</small><span>${tp}</span><b>${MENU==='p'?'▴':'▾'}</b></button></div>`;
+  if (MENU === 'l') h += `<div class="menu"><button class="chip loja" aria-pressed="${!S.lj.length}" data-lall>Todas</button>` +
     LOJAS.map(l => `<button class="chip loja" aria-pressed="${S.lj.includes(l)}" data-l="${l}">${l}</button>`).join('') +
-    D.pessoas.map(p => `<button class="chip" style="--c:${cor(p.id)}" aria-pressed="${S.f===p.id}" data-f="${p.id}"><i class="dot"></i>${curto(p)}${S.me===p.id?' (eu)':''}</button>`).join('');
+    `<p class="mh2">Podes escolher mais do que uma.</p><button class="big pri" data-mfecha>OK</button></div>`;
+  if (MENU === 'p') h += `<div class="menu"><button class="chip" aria-pressed="${S.f===null}" data-fnone>Todas</button>` +
+    D.pessoas.map(p => `<button class="chip" style="--c:${cor(p.id)}" aria-pressed="${S.f===p.id}" data-f="${p.id}"><i class="dot"></i>${curto(p)}${S.me===p.id?' (eu)':''}</button>`).join('') + `</div>`;
+  c.innerHTML = h;
 }
 function render(){
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === S.v));
@@ -520,11 +541,17 @@ function render(){
 }
 
 document.addEventListener('click', e => {
+  // tocar fora da lista aberta fecha-a
+  if (MENU && !e.target.closest('#chips')){ MENU = null; chips(); }
   const t = e.target.closest('button'); if (!t) return;
   if (t.closest('#edlg')) return edClick(t);
   if (t.closest('#fdlg')) return fClick(t);
   if ('fnew' in t.dataset) return abrirF(null);
   if (t.dataset.fe) return abrirF(t.dataset.fe);
+  if (t.dataset.menu){ MENU = MENU === t.dataset.menu ? null : t.dataset.menu; return chips(); }
+  if ('mfecha' in t.dataset){ MENU = null; return chips(); }
+  if ('lall' in t.dataset){ S.lj = []; S.auto = false; save(); return render(); }
+  if ('fnone' in t.dataset){ S.f = null; if (S.auto) S.lj = []; S.auto = false; MENU = null; save(); return render(); }
   if (t.dataset.ed){ const [pid, ds] = t.dataset.ed.split('|'); abrirEd(+pid, ds); }
   else if (t.id === 'sincr'){ sincronizar().then(pintaLig); }
   else if (t.id === 'deslig'){
@@ -537,7 +564,7 @@ document.addEventListener('click', e => {
     if (t.dataset.f === ''){ S.f = null; S.lj = []; S.auto = false; }
     else if (S.f === +t.dataset.f){ S.f = null; if (S.auto) S.lj = []; S.auto = false; }
     else selPessoa(+t.dataset.f);
-    save(); render();
+    MENU = null; save(); render();
   }
   else if (t.dataset.l){
     S.auto = false;
@@ -577,8 +604,8 @@ function renderEd(){
     });
     h += `<button type="button" class="big" data-eadd>+ Outro turno (ex.: noutra loja)</button>`;
   }
-  h += `<div class="erro">${E.erro}</div><button type="button" class="big pri" data-esave>Guardar</button><button type="button" class="big" data-ecancel>Cancelar</button>`;
   if (E.orig) h += `<button type="button" class="big warn" data-erep>Repor horário original</button>`;
+  h += `<div class="erro">${E.erro}</div><div class="pe"><button type="button" class="big pri" data-esave>Guardar</button><button type="button" class="big" data-ecancel>Cancelar</button></div>`;
   document.getElementById('edbody').innerHTML = h;
 }
 function edClick(t){
