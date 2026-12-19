@@ -139,7 +139,11 @@ dialog input,dialog select{width:100%;padding:10px;border-radius:10px;border:1px
 .fi .s{color:var(--mut);font-size:14px}
 .fi .ed{margin:0 0 0 auto}
 .off.fer{color:var(--ink)}
+.off.esp{background:color-mix(in srgb,#e0a800 14%,var(--card));color:var(--ink);justify-content:space-between}
 #fdlg input[type=date]{font-size:18px}
+.fxl{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:6px 0}
+.fx{display:flex;align-items:center;gap:8px;border:1px solid var(--line,#ccc);border-radius:10px;padding:8px 10px;font-size:16px;margin:0;color:var(--ink)}
+.fx input{width:22px;height:22px;margin:0}.fx i{margin-left:auto;font-style:normal;font-size:12px;color:var(--mut)}.fx.on{background:rgba(120,120,120,.18)}
 </style>
 </head>
 <body>
@@ -165,6 +169,8 @@ dialog input,dialog select{width:100%;padding:10px;border-radius:10px;border:1px
   <form method="dialog">
     <b id="dlgT">Quem és tu?</b>
     <div class="who" id="who"></div>
+    <label>Ao abrir a app mostrar a tabacaria:</label>
+    <select id="ml"></select>
     <label>Meses de verão (aí podem estar 2 de férias, mas nunca da mesma loja):</label>
     <div class="seg2"><select id="vi"></select><select id="vf"></select></div>
     <label>Ligação: <b id="lig"></b></label>
@@ -180,7 +186,7 @@ dialog input,dialog select{width:100%;padding:10px;border-radius:10px;border:1px
 <script>
 const D = window.DATA;
 // data.js é gerado pelo Terminal de Dados (Apps › App de horários): rotação + dias alterados + férias + pedidos já incluídos
-D.alteracoes ||= {}; D.ferias ||= []; D.aplicados ||= [];
+D.alteracoes ||= {}; D.ferias ||= []; D.aplicados ||= []; D.especiais ||= [];
 const DIAS =['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
 const DIAS3 = ['seg','ter','qua','qui','sex','sáb','dom'];
 const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -234,7 +240,7 @@ function estado(){
   for (const p of ps){
     if (vistos.has(p.id)) continue; vistos.add(p.id);
     if (p.tipo === 'turno'){ const k = p.pid + '|' + p.data; if (p.dia) ED[k] = p.dia; else delete ED[k]; }
-    else if (p.tipo === 'ferias'){ FER = FER.filter(f => f.id !== p.fid); if (p.acao === 'guardar') FER.push({id:p.fid, pid:p.pid, de:p.de, ate:p.ate}); }
+    else if (p.tipo === 'ferias'){ FER = FER.filter(f => f.id !== p.fid); if (p.acao === 'guardar') FER.push({id:p.fid, pid:p.pid, de:p.de, ate:p.ate, ...(p.x ? {x:p.x} : {})}); }
   }
 }
 estado();
@@ -300,8 +306,32 @@ setInterval(() => { if (!document.hidden) sincronizar(); }, 120000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sincronizar(); });
 addEventListener('online', () => sincronizar());
 
-const emFerias = (pid, d) => { const k = iso(d); return FER.some(f => f.pid === pid && k >= f.de && k <= f.ate); };
-const dayOf = (pid, d) => { if (emFerias(pid, d)) return {t:'v'}; const e = ED[pid + '|' + iso(d)]; return e ? {...e, ed:true} : baseDay(pid, d); };
+// um dia dentro das férias só conta (e só fica com cor) se a pessoa trabalhava: as folgas dentro das férias não contam.
+// f.x = lista de folgas marcada ao marcar as férias; sem ela decide a rotação (folga ou loja encerrada = não conta).
+const semFerias = (pid, d) => { const e = ED[pid + '|' + iso(d)]; return e ? {...e, ed:true} : aplicaEsp(baseDay(pid, d), d); };
+const contaF = (f, d) => f.x ? !f.x.includes(iso(d)) : semFerias(f.pid, d).t === 'w';
+const emFerias = (pid, d) => { const k = iso(d); return FER.some(f => f.pid === pid && k >= f.de && k <= f.ate && contaF(f, d)); };
+// dias especiais (encerramentos e horários de feriado) definidos no Terminal; mesma regra que fhorarios.aplicar_especial:
+// por turno vale o dia especial da loja desse turno (senão o de «todas»); encerrado tira o turno, horário especial troca-o.
+// Uma alteração feita a uma pessoa nesse dia manda sobre isto.
+const ESP = {}; D.especiais.forEach(e => (ESP[e.data] ||= []).push(e));
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function aplicaEsp(dia, d){
+  const es = ESP[iso(d)]; if (!es || dia.t !== 'w') return dia;
+  const segs = [], feitas = new Set(), notas = []; let mudou = false;
+  for (const s of dia.s){
+    const r = es.find(e => e.loja === s[2]) || es.find(e => !e.loja);
+    if (!r){ segs.push(s); continue; }
+    mudou = true;
+    if (r.nota && !notas.includes(r.nota)) notas.push(r.nota);
+    if (r.tipo === 'horario' && !feitas.has(s[2])){ feitas.add(s[2]); r.turnos.forEach(([a,b]) => segs.push([a,b,s[2]])); }
+  }
+  if (!mudou) return dia;
+  segs.sort((x,y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0);
+  const esp = notas.join(', ') || 'dia especial';
+  return segs.length ? {t:'w', s:segs, esp} : {t:'e', esp};
+}
+const dayOf = (pid, d) => emFerias(pid, d) ? {t:'v'} : semFerias(pid, d);
 const mins = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
 // horas de um dia (se houver filtro de loja, so conta os turnos nessa loja)
 function horas(dia){
@@ -370,10 +400,15 @@ function diaCard(d, compact){
   const q = quem(d), hoje = iso(d) === iso(new Date());
   const tot = q.w.length;
   let h = `<section class="day${hoje?' today':''}"><div class="dh"><div>${DIAS[wd(d)]} ${d.getDate()} ${MESES[d.getMonth()].slice(0,3)}</div></div>`;
+  const especiais = (ESP[iso(d)] || []).filter(e => !S.lj.length || !e.loja || S.lj.includes(e.loja));
+  for (const e of especiais){
+    const onde = e.loja ? badge(e.loja) : '<i class="lb" style="--sc:#555">TODAS AS LOJAS</i>';
+    h += `<div class="off esp"><span>${e.tipo === 'encerrado' ? '🔒' : '⏰'} <b>${esc(e.nota) || (e.tipo === 'encerrado' ? 'Encerrado' : 'Horário especial')}</b>: ${e.tipo === 'encerrado' ? 'encerrado' : 'horário ' + segTxt(e.turnos)}</span> ${onde}</div>`;
+  }
   if (!tot && !q.f.length && !q.e.length && !q.v.length) h += `<div class="empty">${S.lj.length || S.f !== null ? 'Sem turnos neste filtro' : 'Sem dados'}</div>`;
   for (const {p,dia} of q.w){
     const gl = grupos(dia).map(g => `<div class="gl${dimmed(g.loja)?' dim':''}">${badge(g.loja)}<span>${segTxt(g.segs)}</span></div>`).join('');
-    h += `<div class="p${S.me===p.id?' me':''}" style="--c:${cor(p.id)}"><div><div class="n">${curto(p)}</div><button class="ed" data-ed="${p.id}|${iso(d)}">✎ Alterar</button>${dia.ed?'<span class="tag">alterado</span>':''}</div><div class="h">${gl}<div class="tt">Total do dia: ${fmtH(horas(dia))}</div></div></div>`;
+    h += `<div class="p${S.me===p.id?' me':''}" style="--c:${cor(p.id)}"><div><div class="n">${curto(p)}</div><button class="ed" data-ed="${p.id}|${iso(d)}">✎ Alterar</button>${dia.ed?'<span class="tag">alterado</span>':''}${dia.esp&&!dia.ed?`<span class="tag">${esc(dia.esp)}</span>`:''}</div><div class="h">${gl}<div class="tt">Total do dia: ${fmtH(horas(dia))}</div></div></div>`;
   }
   if (q.f.length) h += `<div class="off">Folga: ${q.f.map(p => `<button class="fb" data-ed="${p.id}|${iso(d)}">${curto(p)} ✎</button>`).join('')}</div>`;
   if (q.v.length) h += `<div class="off fer">🏖 Férias: ${q.v.map(p => `<b style="color:${cor(p.id)}">${curto(p)}</b>`).join(', ')}</div>`;
@@ -425,12 +460,13 @@ function vMes(){
 
 // ---------- férias ----------
 const fmtD = s => { const d = parse(s); return `${d.getDate()} ${MESES[d.getMonth()].slice(0,3)}${d.getFullYear() !== cur.getFullYear() ? ' ' + d.getFullYear() : ''}`; };
-const nDias = f => Math.round((parse(f.ate) - parse(f.de)) / 864e5) + 1;
+const nTotal = f => Math.round((parse(f.ate) - parse(f.de)) / 864e5) + 1;
+const nDias = f => { let n = 0; for (let d = parse(f.de); iso(d) <= f.ate; d = addDays(d, 1)) if (contaF(f, d)) n++; return n; };
 // ---- avisos de férias: fora do verão só 1 pessoa (4 lojas); no verão nunca 2 da mesma loja ----
 const verao = m => { const a = S.vi ?? 6, b = S.vf ?? 9; return a <= b ? (m+1 >= a && m+1 <= b) : (m+1 >= a || m+1 <= b); };
 function conflitos(lista){
   const dm = new Map();
-  for (const f of lista) for (let d = parse(f.de); iso(d) <= f.ate; d = addDays(d,1)){ const k = iso(d); if (!dm.has(k)) dm.set(k, []); if (!dm.get(k).includes(f.pid)) dm.get(k).push(f.pid); }
+  for (const f of lista) for (let d = parse(f.de); iso(d) <= f.ate; d = addDays(d,1)){ if (!contaF(f, d)) continue; const k = iso(d); if (!dm.has(k)) dm.set(k, []); if (!dm.get(k).includes(f.pid)) dm.get(k).push(f.pid); }
   const dias = new Set(), per = [];
   for (const k of [...dm.keys()].sort()){
     const ps = dm.get(k); if (ps.length < 2) continue;
@@ -480,7 +516,7 @@ function vFer(){
     : `<div class="av ok">✓ Sem conflitos de férias</div>`);
   for (const k of [...meses].sort((a,b) => a-b)) h += tabFer(Math.floor(k/100), k%100, ids);
   h += `<b>Todas as férias marcadas</b><div style="margin-top:8px">` + (lista.length ? lista.map(f =>
-    `<div class="fi" style="--c:${cor(f.pid)}"><div><div class="n">${curto(P[f.pid])}</div><div class="s">${fmtD(f.de)}${f.ate !== f.de ? ' → ' + fmtD(f.ate) : ''} · ${nDias(f)} dia${nDias(f)>1?'s':''}</div></div><button class="ed" data-fe="${f.id}">✎ Alterar</button></div>`).join('')
+    `<div class="fi" style="--c:${cor(f.pid)}"><div><div class="n">${curto(P[f.pid])}</div><div class="s">${fmtD(f.de)}${f.ate !== f.de ? ' → ' + fmtD(f.ate) : ''} · ${nDias(f)} dia${nDias(f)!==1?'s':''} de férias${nTotal(f) > nDias(f) ? ` (${nTotal(f) - nDias(f)} de folga não contam)` : ''}</div></div><button class="ed" data-fe="${f.id}">✎ Alterar</button></div>`).join('')
     : `<div class="empty">Ainda não há férias marcadas</div>`) + `</div><p class="leg">Aparecem todos os meses que têm férias. Os números a vermelho em "Total" mostram dias com 2 ou mais colaboradoras de férias ao mesmo tempo. Nos dias de férias não contam horas.</p>`;
   document.getElementById('main').innerHTML = h;
 }
@@ -493,17 +529,27 @@ function abrirF(id){
   F = f ? {...f, novo:false, erro:''} : {id:'f' + Date.now().toString(36), pid: S.f ?? S.me ?? D.pessoas[0].id, de:hoje, ate:hoje, novo:true, erro:''};
   renderF(); fdlg.showModal();
 }
+// dias do período com uma caixa «folga»: assinalados = não contam como férias (vêm da rotação; dá para mudar)
+function diasF(){ const out = []; if (!F.de || !F.ate || F.ate < F.de || nTotal(F) > 62) return out; for (let d = parse(F.de); iso(d) <= F.ate; d = addDays(d,1)) out.push(d); return out; }
+const eFolga = d => F.x ? F.x.includes(iso(d)) : semFerias(F.pid, d).t !== 'w';
+function listaFolgas(){
+  const dias = diasF();
+  if (!dias.length) return F.de && F.ate && F.ate >= F.de ? `<div class="mut" style="margin-top:8px">${nTotal(F)} dias seguidos</div>` : '';
+  const n = dias.filter(d => !eFolga(d)).length;
+  return `<div class="mut" style="margin:10px 0 4px"><b style="color:var(--ink)">${n} dia${n!==1?'s':''} de férias</b>${dias.length > n ? ` · ${dias.length - n} de folga (não contam)` : ''}.<br>Assinala os dias em que ela está de <b>folga</b>: esses não contam como férias e ficam sem cor.</div>` +
+    `<div class="fxl">` + dias.map(d => `<label class="fx${eFolga(d) ? ' on' : ''}"><input type="checkbox" data-fx="${iso(d)}" ${eFolga(d) ? 'checked' : ''}><span>${['2F','3F','4F','5F','6F','Sáb','Dom'][wd(d)]} ${d.getDate()}/${d.getMonth()+1}</span><i>${eFolga(d) ? 'folga' : ''}</i></label>`).join('') + `</div>`;
+}
 function renderF(){
   let h = `<div style="font-size:20px;font-weight:700">${F.novo ? 'Marcar férias' : 'Alterar férias'}</div><label>Quem?</label><div class="who">` +
     D.pessoas.map(p => `<button type="button" class="chip" style="--c:${cor(p.id)};width:100%" aria-pressed="${F.pid===p.id}" data-fp="${p.id}"><i class="dot"></i>${curto(p)}</button>`).join('') + `</div>
   <div class="hr"><label>Primeiro dia<input type="date" value="${F.de}" data-fd="de"></label><label>Último dia<input type="date" value="${F.ate}" data-fd="ate"></label></div>
-  <div class="mut" style="margin-top:8px">${F.de && F.ate && F.ate >= F.de ? nDias(F) + ' dia(s) de férias' : ''}</div>
+  ${listaFolgas()}
   ${F.novo ? '' : '<button type="button" class="big warn" data-fdel>Apagar estas férias</button>'}<div class="erro">${F.erro}</div>${F.conf && F.aviso ? `<div class="av"><b>⚠ Atenção, isto cria conflito:</b>${F.aviso.map(c => `<div>${txtCf(c)}</div>`).join('')}</div>` : ''}<div class="pe"><button type="button" class="big pri" data-fsave>${F.conf ? 'Guardar mesmo assim' : 'Guardar'}</button><button type="button" class="big" data-fcancel>Cancelar</button></div>`;
   document.getElementById('fbody').innerHTML = h;
 }
 function fClick(t){
   const k = t.dataset;
-  if (k.fp !== undefined){ F.pid = +k.fp; F.conf = false; }
+  if (k.fp !== undefined){ F.pid = +k.fp; delete F.x; F.conf = false; }
   else if (k.fcancel !== undefined){ fdlg.close(); return; }
   else if (k.fdel !== undefined){
     if (!confirm(`Apagar as férias de ${curto(P[F.pid])} (${fmtD(F.de)} → ${fmtD(F.ate)})?`)) return;
@@ -513,20 +559,23 @@ function fClick(t){
     if (!F.de || !F.ate || F.ate < F.de){ F.erro = 'Confere as datas: o último dia tem de ser igual ou depois do primeiro.'; return renderF(); }
     const outra = FER.find(x => x.id !== F.id && x.pid === F.pid && F.de <= x.ate && F.ate >= x.de);
     if (outra){ F.erro = `${curto(P[F.pid])} já tem férias marcadas nestas datas (${fmtD(outra.de)} → ${fmtD(outra.ate)}).`; return renderF(); }
-    const nv = {id:F.id, pid:F.pid, de:F.de, ate:F.ate};
+    F.x = diasF().length ? diasF().filter(eFolga).map(iso) : F.x;
+    const nv = {id:F.id, pid:F.pid, de:F.de, ate:F.ate, ...(F.x ? {x:F.x} : {})};
     if (!F.conf){
       const teste = FER.filter(x => x.id !== F.id).concat(nv);
       const cs = conflitos(teste).per.filter(c => c.ps.includes(F.pid));
       if (cs.length){ F.conf = true; F.aviso = cs; return renderF(); }
     }
     cur = parse(F.de); fdlg.close();
-    fazer(pedido({tipo:'ferias', acao:'guardar', fid:F.id, pid:F.pid, nome:P[F.pid].nome, de:F.de, ate:F.ate})); return;
+    fazer(pedido({tipo:'ferias', acao:'guardar', fid:F.id, pid:F.pid, nome:P[F.pid].nome, de:F.de, ate:F.ate, ...(F.x ? {x:F.x} : {})})); return;
   }
   renderF();
 }
 fdlg.addEventListener('change', e => {
+  const fx = e.target.dataset.fx;
+  if (fx){ F.x = diasF().map(iso).filter(k => k === fx ? e.target.checked : eFolga(parse(k))); F.conf = false; renderF(); return; }
   const k = e.target.dataset.fd; if (!k) return;
-  F[k] = e.target.value;
+  F[k] = e.target.value; delete F.x;   // outras datas: as folgas voltam a vir da rotação
   if (k === 'de' && (!F.ate || F.ate < F.de)) F.ate = F.de;
   F.erro = ''; F.conf = false; renderF();
 });
@@ -666,6 +715,9 @@ function abrir(primeira){
   const w = document.getElementById('who');
   w.innerHTML = D.pessoas.map(p => `<label style="margin:0;display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="radio" name="eu" value="${p.id}" ${S.me===p.id?'checked':''} style="width:auto"><i class="dot" style="--c:${cor(p.id)}"></i>${curto(p)}</label>`).join('');
   for (const id of ['vi','vf']){ const e = document.getElementById(id); e.innerHTML = MESES.map((m,i) => `<option value="${i+1}">${id==='vi'?'de ':'a '}${m}</option>`).join(''); e.value = id==='vi' ? (S.vi ?? 6) : (S.vf ?? 9); }
+  const ml = document.getElementById('ml');
+  ml.innerHTML = `<option value="auto">As lojas onde eu trabalho</option><option value="*">Todas as lojas</option>` + LOJAS.map(l => `<option value="${l}">${l}</option>`).join('');
+  ml.value = S.ml ?? 'auto';
   pintaLig();
   document.getElementById('ver').textContent = D.versao || '?';
   dlg.showModal();
@@ -680,9 +732,19 @@ dlg.addEventListener('close', () => {
   const r = document.querySelector('input[name=eu]:checked');
   if (r){ S.me = +r.value; if (S.f === null) selPessoa(S.me); }
   S.vi = +document.getElementById('vi').value; S.vf = +document.getElementById('vf').value;
+  const ml = document.getElementById('ml').value;
+  if (ml !== (S.ml ?? 'auto')){ S.ml = ml; aplicaMl(true); }
   save(); render();
 });
 
+// «Ao abrir mostrar a tabacaria»: auto = as lojas da colaboradora que escolheu o nome; senão uma loja ou todas
+function aplicaMl(agora){
+  const ml = S.ml ?? 'auto';
+  if (ml === 'auto'){ if (agora && S.me != null && P[S.me]){ selPessoa(S.me); } return; }
+  S.lj = ml === '*' ? [] : [ml]; S.auto = false;
+  if (S.f !== null && S.lj.length && !lojasDe(S.f).some(l => S.lj.includes(l))) S.f = null;
+}
+try { if (!sessionStorage.getItem('hor_ini')){ sessionStorage.setItem('hor_ini', '1'); if (S.ml && S.ml !== 'auto') aplicaMl(false); } } catch {}
 render();
 sincronizar();
 if (S.me === undefined) abrir(true);
