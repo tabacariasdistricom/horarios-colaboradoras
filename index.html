@@ -234,8 +234,16 @@ const novoId = () => new Date().toISOString().replace(/[-:.TZ]/g,'').slice(0,14)
 const pedido = o => ({v:1, id:novoId(), criado:new Date().toISOString(), autor:(S.me != null && P[S.me]) ? P[S.me].nome : '?', ...o});
 function podeAlterar(){
   if (chave()) return true;
-  alert('Este telemóvel ainda não está ligado para fazer alterações.\nPeça ao escritório o link de configuração e abra-o neste telemóvel.');
-  return false;
+  // sem chave: deixa colar o link (ou a chave) que o escritório enviou; assim também funciona na app instalada no ecrã principal,
+  // que no iPhone não partilha a chave com o Safari
+  const t = prompt('Este telemóvel ainda não está ligado para fazer alterações.\n\nCola aqui o link que o escritório te enviou (ou só a chave) e carrega em OK:');
+  if (!t) return false;
+  const m = t.match(/chave=([^&\s]+)/) || t.match(/(github_pat_[A-Za-z0-9_]+)/);
+  const k = m ? decodeURIComponent(m[1]) : '';
+  if (!/^github_pat_|^ghp_/.test(k)){ alert('Não encontrei a chave nesse texto. Copia o link inteiro que o escritório enviou e tenta outra vez.'); return false; }
+  try { localStorage.setItem('hor_chave', k); } catch { alert('Este telemóvel não deixa guardar a chave (modo privado?). Abre a app no browser normal.'); return false; }
+  sincronizar().then(() => { pintaLig(); pintaSync(); });
+  return true;
 }
 function fazer(p){ S.fila.push(p); save(); estado(); render(); sincronizar(); }
 const b64 = s => { const b = new TextEncoder().encode(s); let t = ''; for (const x of b) t += String.fromCharCode(x); return btoa(t); };
