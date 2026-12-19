@@ -7,3 +7,7 @@
 __pycache__/
 # documento de trabalho (caminhos dos PCs): fica só no OneDrive
 APP DE HORARIOS NO TERMINAL DE DADOS.md
+
+# a chave dos telemóveis nunca entra no repositório público
+chave*
+*.token

@@ -91,6 +91,14 @@ main{padding:12px 16px 40px;max-width:720px;margin:0 auto}
 .erro{color:#c92a2a;font-weight:600;margin-top:10px}
 #tot{margin-top:6px;font-size:14px;line-height:1.35}
 #tot .q{color:var(--mut)}
+/* aviso para instalar a app no telemóvel (ícone no ecrã principal) */
+.inst{margin:10px 16px 0;padding:12px 14px;border:2px solid var(--accent);border-radius:14px;background:color-mix(in srgb,var(--accent) 12%,var(--card));max-width:688px}
+@media(min-width:720px){.inst{margin-left:auto;margin-right:auto}}
+.inst b{display:block;font-size:16px;margin-bottom:4px}
+.inst p{margin:0 0 8px;font-size:14px;color:var(--ink)}
+.inst .bt{display:flex;gap:8px}
+.inst .bt button{flex:1;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700}
+.inst .bt button.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 #sync{font-size:12px;color:var(--mut);margin-top:2px}
 #sync.x{color:#c92a2a;font-weight:600}
 .empty{padding:20px;text-align:center;color:var(--mut)}
@@ -150,6 +158,7 @@ dialog input,dialog select{width:100%;padding:10px;border-radius:10px;border:1px
   <div id="tot"></div>
   <div id="sync"></div>
 </header>
+<div id="inst" class="inst" hidden></div>
 <main id="main"></main>
 
 <dialog id="dlg">
@@ -678,6 +687,39 @@ render();
 sincronizar();
 if (S.me === undefined) abrir(true);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+
+// ---------- aviso «instalar no telemóvel» ----------
+// Android/Chrome: o próprio browser avisa que dá para instalar (beforeinstallprompt) e o botão abre o pedido do sistema.
+// iPhone/iPad: não há botão; mostra os passos (Partilhar › Adicionar ao ecrã principal). Não aparece se já está instalada,
+// nem num computador; «Agora não» esconde-o durante 7 dias.
+let DIP = null;
+const jaInstalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const emIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const emTelemovel = () => matchMedia('(pointer: coarse)').matches;
+const instDispensado = () => { try { return Date.now() - (+localStorage.getItem('hor_inst') || 0) < 7 * 864e5; } catch { return false; } };
+function pintaInst(){
+  const el = document.getElementById('inst');
+  if (jaInstalada() || instDispensado() || !emTelemovel() || !(DIP || emIOS)){ el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = DIP
+    ? `<b>Pôr a app no ecrã do telemóvel?</b><p>Fica com um ícone, como as outras apps, e abre mais depressa.</p>
+       <div class="bt"><button class="pri" data-inst="sim">Instalar</button><button data-inst="nao">Agora não</button></div>`
+    : `<b>Pôr a app no ecrã do telemóvel?</b>
+       <p>Toca em <b style="display:inline">Partilhar</b> (o quadrado com a seta para cima, em baixo no Safari) e escolhe <b style="display:inline">«Adicionar ao ecrã principal»</b>.</p>
+       <div class="bt"><button data-inst="nao">Agora não</button></div>`;
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); DIP = e; pintaInst(); });
+window.addEventListener('appinstalled', () => { DIP = null; pintaInst(); });
+document.getElementById('inst').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.inst === 'sim' && DIP){
+    DIP.prompt();
+    try { await DIP.userChoice; } catch {}
+    DIP = null;
+  } else { try { localStorage.setItem('hor_inst', String(Date.now())); } catch {} }
+  pintaInst();
+});
+pintaInst();
 </script>
 </body>
 </html>
